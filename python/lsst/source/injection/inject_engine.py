@@ -38,13 +38,13 @@ from astropy.table import Table
 from galsim import GalSimFFTSizeError
 from pydantic import ConfigDict
 from pydantic.dataclasses import dataclass
+from tadpl._mask import _guess_legacy_plane_map
 
 import lsst.afw.detection as afwDetection
 from lsst.afw.geom import SkyWcs
 from lsst.afw.image import ExposureF, PhotoCalib
 from lsst.geom import Box2I, Point2D, Point2I, SpherePoint, arcseconds, degrees
 from lsst.images import BoundsError, MaskPlane
-from lsst.images._mask import _guess_legacy_plane_map
 from lsst.images.cells import CellCoadd, CellIJ
 from lsst.pex.exceptions import InvalidParameterError, LogicError
 

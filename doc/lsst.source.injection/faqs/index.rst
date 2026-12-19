@@ -298,7 +298,7 @@ How can I run an injection task without making a larger pipeline YAML file?
 ===========================================================================
 
 Although it is strongly recommended to make use of the instructions in :ref:`lsst.source.injection-ref-make` to add your injection task into an existing pipeline, it is of course possible to run an injection task on its own.
-The benefit of using the :doc:`make_injection_pipeline <scripts/make_injection_pipeline>` command line script or the associated :py:func:`~lsst.source.injection.make_injection_pipeline` Python function are that a number of config overrides and task exclusions for downstream pipeline tasks are automatically set for you.
+The benefit of using the :doc:`make_injection_pipeline <../scripts/make_injection_pipeline>` command line script or the associated :py:func:`~lsst.source.injection.make_injection_pipeline` Python function are that a number of config overrides and task exclusions for downstream pipeline tasks are automatically set for you.
 
 To just run a source injection task on its own, you may either directly call the source injection YAML file in the ``$SOURCE_INJECTION_DIR`` directory when calling ``pipetask run`` on the command line, or call the injection tasks directly from within Python (see :ref:`lsst.source.injection-ref-inject-python` for more information on this latter approach).
 

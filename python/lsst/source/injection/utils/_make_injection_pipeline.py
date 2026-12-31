@@ -582,6 +582,34 @@ def _add_additional_pipelines(
     )
 
 
+def _remove_incomplete_steps(pipeline: Pipeline, logger: logging.Logger) -> None:
+    """Remove steps without tasks, and all steps if they do not hold all tasks.
+
+    A pipeline with steps is only valid if each of its tasks belongs to one of
+    them, and the added tasks can be outside of all steps. The labeled subsets
+    are kept.
+
+    Parameters
+    ----------
+    pipeline : `~lsst.pipe.base.Pipeline`
+        Pipeline to modify in place.
+    logger : `~logging.Logger`
+        Logger for warning and info messages.
+    """
+    subsets = pipeline.subsets
+    steps = [step for step in pipeline._pipelineIR.steps if step.label in subsets]
+    pipeline._pipelineIR.steps = steps
+    tasks_in_steps: set[str] = set()
+    for step in steps:
+        tasks_in_steps |= subsets[step.label]
+    if steps and (outside := set(pipeline.task_labels) - tasks_in_steps):
+        pipeline._pipelineIR.steps = []
+        logger.info(
+            "The output pipeline has no steps, because these tasks belong to none of them: %s",
+            ", ".join(sorted(outside)),
+        )
+
+
 def make_injection_pipeline(
     dataset_type_name: str,
     reference_pipeline: Pipeline | str,
@@ -692,5 +720,7 @@ def make_injection_pipeline(
     # Optionally include additional tasks in the injection pipeline.
     if additional_pipelines:
         _add_additional_pipelines(pipeline, additional_pipelines, additional_subset, logger)
+
+    _remove_incomplete_steps(pipeline, logger)
 
     return pipeline

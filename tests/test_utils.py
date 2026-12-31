@@ -156,6 +156,47 @@ class SourceInjectionUtilsTestCase(TestCase):
                 self.assertEqual(t.outputs["backgroundModel"].dataset_type_name, "icExpBackground")
                 self.assertEqual(t.outputs["sourceCat"].dataset_type_name, "icSrc")
 
+    def test_make_injection_pipeline_with_steps(self):
+        """Test a reference pipeline whose subsets are steps."""
+        additional = Pipeline("additional_pipeline")
+        additional.addTask(ConsolidateInjectedCatalogsTask, "additional_task")
+        reference = make_test_reference_pipeline()
+        labels = sorted(reference.task_labels)
+        # The injection violates one of the contracts.
+        reference._pipelineIR.contracts = []
+        text = str(reference).partition("\nsubsets:")[0].rstrip()
+        text += "\nsubsets:\n"
+        for name, tasks in (("step1", labels[1:]), ("step2", labels[:1])):
+            text += f"  {name}:\n    subset: [{', '.join(tasks)}]\n"
+        text += "steps:\n"
+        for name in ("step1", "step2"):
+            text += f"  - label: {name}\n    dimensions: [visit]\n"
+        reference = Pipeline.fromString(text)
+        self.assertEqual(list(reference.to_graph().steps), ["step1", "step2"])
+        for excluded, additional_pipelines, steps in (
+            (set(), None, ["step1", "step2"]),
+            # The exclusion leaves no task in the second step.
+            ({labels[0]}, None, ["step1"]),
+            # The additional task belongs to no step.
+            (set(), [additional], []),
+        ):
+            with self.subTest(excluded=excluded, steps=steps):
+                merged = make_injection_pipeline(
+                    dataset_type_name="postISRCCD",
+                    reference_pipeline=reference,
+                    injection_pipeline=os.path.join(
+                        os.path.dirname(TEST_DIR), "pipelines", "inject_exposure.yaml"
+                    ),
+                    excluded_tasks=excluded,
+                    prefix="injected_",
+                    additional_pipelines=additional_pipelines,
+                )
+                graph = merged.to_graph(visualization_only=True)
+                self.assertEqual(set(graph.tasks), set(merged.task_labels))
+                self.assertEqual(list(graph.steps), steps)
+                saved = Pipeline.fromString(str(merged)).to_graph(visualization_only=True)
+                self.assertEqual(set(saved.tasks), set(graph.tasks))
+
     def test_ingest_injection_catalog(self):
         input_dataset_refs = ingest_injection_catalog(
             writeable_butler=self.writeable_butler,
